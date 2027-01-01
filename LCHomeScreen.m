@@ -3076,7 +3076,35 @@ static BOOL LCHSGuestBack(void) {
     return NO;
 }
 
+static UIWindow *gGuestHomeWindow;
+static void LCHSGuestHomeTap(void) {
+    [UIApplication.sharedApplication openURL:[NSURL URLWithString:@"livecontainer://livecontainer-launch?bundle-name=ui"] options:@{} completionHandler:nil];
+}
 static void LCHSGuestStart(void) {
+    NSString *bid = NSBundle.mainBundle.bundleIdentifier.lowercaseString;
+    if ([bid containsString:@"youtube"] || [bid containsString:@"twitch"]) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            UIWindowScene *scene = nil;
+            for (UIScene *sc in UIApplication.sharedApplication.connectedScenes)
+                if ([sc isKindOfClass:UIWindowScene.class]) scene = (UIWindowScene *)sc;
+            if (!scene || gGuestHomeWindow) return;
+            gGuestHomeWindow = [[UIWindow alloc] initWithWindowScene:scene];
+            gGuestHomeWindow.windowLevel = UIWindowLevelAlert + 1;
+            gGuestHomeWindow.backgroundColor = UIColor.clearColor;
+            UIViewController *vc = [UIViewController new];
+            vc.view.backgroundColor = UIColor.clearColor;
+            UIButton *b = [UIButton buttonWithType:UIButtonTypeSystem];
+            b.frame = CGRectMake(16, scene.coordinateSpace.bounds.size.height - 110, 52, 52);
+            b.backgroundColor = [UIColor colorWithWhite:0.1 alpha:0.65];
+            b.layer.cornerRadius = 26;
+            b.tintColor = UIColor.whiteColor;
+            [b setImage:[UIImage systemImageNamed:@"house.fill"] forState:UIControlStateNormal];
+            [b addAction:[UIAction actionWithHandler:^(__kindof UIAction *a) { LCHSGuestHomeTap(); }] forControlEvents:UIControlEventTouchUpInside];
+            [vc.view addSubview:b];
+            gGuestHomeWindow.rootViewController = vc;
+            gGuestHomeWindow.hidden = NO;
+        });
+    }
     NSString *uuid = NSHomeDirectory().lastPathComponent;
     int token;
     notify_register_dispatch([@"com.lchs.back." stringByAppendingString:uuid].UTF8String, &token, dispatch_get_main_queue(), ^(int t) {
