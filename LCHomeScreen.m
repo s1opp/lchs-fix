@@ -1787,7 +1787,8 @@ static UIImage *LCHSBadge(NSString *symbol, UIColor *color) {
     NSString *uuid = lc[@"LCDataUUID"];
     Class utils = NSClassFromString(@"LCUtils"), infoCls = NSClassFromString(@"LCAppInfo");
     // 直接マルチタスク起動する。初回起動(コンテナ未作成)と JIT/32bit は本体の手順に任せる
-    BOOL direct = [UD boolForKey:kForce] && uuid.length && ![lc[@"isJITNeeded"] boolValue] && ![lc[@"is32bit"] boolValue] &&
+    BOOL classicOnly = [app.name.lowercaseString containsString:@"youtube"] || [app.name.lowercaseString containsString:@"twitch"];
+    BOOL direct = !classicOnly && [UD boolForKey:kForce] && uuid.length && ![lc[@"isJITNeeded"] boolValue] && ![lc[@"is32bit"] boolValue] &&
         [utils respondsToSelector:@selector(launchMultitaskGuestApp:completionHandler:)] && infoCls;
     if (!direct) {
         [UIApplication.sharedApplication openURL:[self launchURL:app.folder] options:@{} completionHandler:nil];
@@ -3012,6 +3013,7 @@ static BOOL LCHSLaunchHook(id cls, SEL sel, NSUInteger classic) {
         [utils respondsToSelector:@selector(launchMultitaskGuestApp:completionHandler:)]) {
         for (LCHSApp *a in LCHSScanApps()) {
             if (![a.folder isEqualToString:folder]) continue;
+            if ([a.name.lowercaseString containsString:@"youtube"] || [a.name.lowercaseString containsString:@"twitch"]) break;
             NSDictionary *lc = [NSDictionary dictionaryWithContentsOfFile:[a.path stringByAppendingPathComponent:@"LCAppInfo.plist"]];
             if ([lc[@"isJITNeeded"] boolValue] || [lc[@"is32bit"] boolValue]) break;
             [(id)utils launchMultitaskGuestApp:a.name completionHandler:^(NSNumber *pid, NSError *e) {}];
