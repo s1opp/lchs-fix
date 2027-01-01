@@ -1791,6 +1791,13 @@ static UIImage *LCHSBadge(NSString *symbol, UIColor *color) {
     BOOL direct = !classicOnly && [UD boolForKey:kForce] && uuid.length && ![lc[@"isJITNeeded"] boolValue] && ![lc[@"is32bit"] boolValue] &&
         [utils respondsToSelector:@selector(launchMultitaskGuestApp:completionHandler:)] && infoCls;
     if (!direct) {
+        if (classicOnly) {
+            BOOL prev = [UD boolForKey:kMultiKey];
+            [UD setBool:NO forKey:kMultiKey];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                [UD setBool:prev forKey:kMultiKey];
+            });
+        }
         [UIApplication.sharedApplication openURL:[self launchURL:app.folder] options:@{} completionHandler:nil];
         if (self.onLaunch) self.onLaunch();
         return;
