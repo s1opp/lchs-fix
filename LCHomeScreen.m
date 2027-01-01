@@ -3081,9 +3081,9 @@ static void LCHSGuestHomeTap(void) {
     [UIApplication.sharedApplication openURL:[NSURL URLWithString:@"livecontainer://livecontainer-launch?bundle-name=ui"] options:@{} completionHandler:nil];
 }
 static void LCHSGuestStart(void) {
-    NSString *bid = NSBundle.mainBundle.bundleIdentifier.lowercaseString;
+    NSString *bid = [NSString stringWithFormat:@"%@ %@", NSBundle.mainBundle.bundleIdentifier ?: @"", [UD stringForKey:@"selected"] ?: @""].lowercaseString;
     if ([bid containsString:@"youtube"] || [bid containsString:@"twitch"]) {
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        for (int i = 1; i <= 10; i++) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(i * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             UIWindowScene *scene = nil;
             for (UIScene *sc in UIApplication.sharedApplication.connectedScenes)
                 if ([sc isKindOfClass:UIWindowScene.class]) scene = (UIWindowScene *)sc;
@@ -3102,7 +3102,7 @@ static void LCHSGuestStart(void) {
             [b addAction:[UIAction actionWithHandler:^(__kindof UIAction *a) { LCHSGuestHomeTap(); }] forControlEvents:UIControlEventTouchUpInside];
             [vc.view addSubview:b];
             gGuestHomeWindow.rootViewController = vc;
-            gGuestHomeWindow.hidden = NO;
+            [gGuestHomeWindow makeKeyAndVisible];
         });
     }
     NSString *uuid = NSHomeDirectory().lastPathComponent;
@@ -3135,6 +3135,8 @@ __attribute__((constructor)) static void LCHSInit(void) {
         // LiveContainer 本体だけで動かす(ゲスト / LiveProcess では何もしない)
         NSDictionary *env = NSProcessInfo.processInfo.environment;
         NSString *bid = NSBundle.mainBundle.bundleIdentifier.lowercaseString;
+        NSString *sel = [[UD stringForKey:@"selected"] ?: @"" lowercaseString];
+        if ([sel containsString:@"youtube"] || [sel containsString:@"twitch"]) { LCHSGuestStart(); return; }
         if (env[@"LP_HOME_PATH"] || ![bid containsString:@"livecontainer"] ||
             (env[@"LC_HOME_PATH"] && ![env[@"HOME"] isEqualToString:env[@"LC_HOME_PATH"]])) {
             LCHSGuestStart(); // アプリ側では「戻る」の受け付けだけ
