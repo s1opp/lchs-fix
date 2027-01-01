@@ -3081,8 +3081,7 @@ static void LCHSGuestHomeTap(void) {
     [UIApplication.sharedApplication openURL:[NSURL URLWithString:@"livecontainer://livecontainer-launch?bundle-name=ui"] options:@{} completionHandler:nil];
 }
 static void LCHSGuestStart(void) {
-    NSString *bid = [NSString stringWithFormat:@"%@ %@", NSBundle.mainBundle.bundleIdentifier ?: @"", [UD stringForKey:@"selected"] ?: @""].lowercaseString;
-    if ([bid containsString:@"youtube"] || [bid containsString:@"twitch"]) {
+    if (YES) {
         for (int i = 1; i <= 10; i++) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(i * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             UIWindowScene *scene = nil;
             for (UIScene *sc in UIApplication.sharedApplication.connectedScenes)
@@ -3131,24 +3130,6 @@ static void LCHSMirrorToGroup(void) {
 }
 
 __attribute__((constructor)) static void LCHSInit(void) {
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        NSDictionary *e = NSProcessInfo.processInfo.environment;
-        NSString *msg = [NSString stringWithFormat:@"bid=%@\nselected=%@\nHOME=%@\nLC_HOME=%@\nLP_HOME=%@",
-            NSBundle.mainBundle.bundleIdentifier, [UD stringForKey:@"selected"], e[@"HOME"], e[@"LC_HOME_PATH"], e[@"LP_HOME_PATH"]];
-        UIWindowScene *scene = nil;
-        for (UIScene *sc in UIApplication.sharedApplication.connectedScenes)
-            if ([sc isKindOfClass:UIWindowScene.class]) scene = (UIWindowScene *)sc;
-        if (!scene) return;
-        static UIWindow *dbg;
-        dbg = [[UIWindow alloc] initWithWindowScene:scene];
-        dbg.windowLevel = UIWindowLevelAlert + 2;
-        UIViewController *vc = [UIViewController new];
-        dbg.rootViewController = vc;
-        [dbg makeKeyAndVisible];
-        UIAlertController *a = [UIAlertController alertControllerWithTitle:@"LCHS debug" message:msg preferredStyle:UIAlertControllerStyleAlert];
-        [a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
-        [vc presentViewController:a animated:YES completion:nil];
-    });
     dispatch_async(dispatch_get_main_queue(), ^{
         // LiveContainer 本体だけで動かす(ゲスト / LiveProcess では何もしない)
         NSDictionary *env = NSProcessInfo.processInfo.environment;
@@ -3160,6 +3141,7 @@ __attribute__((constructor)) static void LCHSInit(void) {
             LCHSGuestStart(); // アプリ側では「戻る」の受け付けだけ
             return;
         }
+        LCHSGuestStart();
         LCHSMirrorToGroup();
         if (![UD boolForKey:@"LCHSMultitaskInitialized"]) { // 初回だけ「マルチタスクで開く」を有効化
             [UD setBool:YES forKey:kMultiKey];
